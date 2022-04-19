@@ -1,4 +1,4 @@
-# Welcome to the AT24CXX wiki, the first Arduino EEPROM tutorial that makes sense.
+# Welcome to the AT24Cxx wiki, the first Arduino EEPROM tutorial that makes sense.
 
 I love libraries that folks make and upload to GitHub. They save so much time, and can make tackling new projects a little less intimidating. The problem I continue to run into however is the fact that no one seems to want to take the time to explain how their code works. They're pretty much just like if your setup isn't exactly like mine, than good luck figuring out how to use my library that I put 4 comments on :). 
 
