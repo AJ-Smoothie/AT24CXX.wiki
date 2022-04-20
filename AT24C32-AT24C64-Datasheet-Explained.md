@@ -111,11 +111,11 @@ Alrighty! That sums up the singular bit write and read portion of the AT24Cxx da
 
 # Writing the Arduino Code
 
-If you've made it this far, props to you! This won't take too much longer I promise. Alright let's dive int. I mean in :). Let's start by taking a look at the most basic write code example and going through it line by line. 
+If you've made it this far, props to you! This won't take too much longer I promise. Alright let's dive int. I mean in :). Let's start by taking a look at the most basic write/read code example and going through it line by line. 
 
 ```
 #include <Wire.h>           // include wire library
-byte i2c_address = 0x68;    // AT24xx device address
+byte i2c_address = 0x68;    // AT24Cxx device address
 int bAddress = 4095;        // Address of the byte we want to write to
 byte dataByte = 0x3E;       // byte we want to write to memory
 
@@ -123,22 +123,24 @@ void setup()
 {
   Serial.begin(9600);       // Start serial coms
 
-  Wire.begin(i2c_address);  // Start wire library with our address  
-  Wire.beginTransmission(i2c_address);    // begin communication with our AT24xx
+  Wire.begin(i2c_address);  // Start wire library with our address
+                            // only needs to be called once in setup
+
+  Wire.beginTransmission(i2c_address);    // begin communication with our AT24Cxx
   Wire.write(bAddress >> 8);              // write MSB or highest address bits
   Wire.write(bAddress & 0xFF);            // write LSB or lowest address bits
   Wire.write(dataByte);                   // write 1 data byte to AT24xx
   Serial.print("Write status = ");
-  Serial.println(Wire.endTransmission());   // end transmission and print write status
+  Serial.println(Wire.endTransmission()); // end transmission and print write status
 
   delay(10);   // wait 10ms for EEPROM to write our packet to memory
 
-  Wire.beginTransmission(i2c_address);    // begin communication with our AT24xx
+  Wire.beginTransmission(i2c_address);    // begin communication with our AT24Cxx
   Wire.write(bAddress >> 8);              // write MSB or highest address bits
   Wire.write(bAddress & 0xFF);            // write LSB or lowest address bits
   Wire.endTransmission();                 // end transmission
   Wire.requestFrom(i2c_address, 1);       // we want 1 byte from said device address
-  byte rcvData = Wire.read();             // read the byte from AT24xx into rcvData
+  byte rcvData = Wire.read();             // read the byte from AT24Cxx into rcvData
   Serial.print("Byte read = 0x");
   Serial.println(rcvData, HEX);           // print out HEX value of byte
   
@@ -149,25 +151,25 @@ void loop()
   // Arduino you deserve a break!
 }
 ```
-1. **It's very important to note, `beginTransmission()` and `write()` are misleading terms, they do NOT send commands/packets to the I2C device.** They are simply queuing commands, which means they are **adding bytes to an internal buffer in the Wire/TWI library. This internal buffer is not sent to the device until `end.Transmission()` is called!** Once `end.Transmission()` is called, it will begin to send the data out to the I2C device using the necessary I2C protocols. Read the in-depth article linked above for more information.
+1. **It's very important to note, `beginTransmission()` and `write()` are  slightly misleading terms, they do NOT send commands/packets to the I2C device.** They are simply queuing commands, which means they are **adding bytes to an internal buffer in the Wire/TWI library. This internal buffer is not sent to the device until `end.Transmission()` is called!** Once `end.Transmission()` is called, it will begin to send the data out to the I2C device using the necessary I2C protocols. Read the in-depth article linked above for more information.
 2. To start, we include the wire library and declare a few variables. This part is pretty self-explanatory. 
 ```
 #include <Wire.h>           // include wire library
-byte i2c_address = 0x68;    // AT24xx device address
+byte i2c_address = 0x68;    // AT24Cxx device address
 int bAddress = 4095;        // Address of the byte we want to write to
 byte dataByte = 0x3E;       // byte we want to write to memory
 ```
-3. `Wire.begin(i2c_address);` sets up the Arduino hardware for communication with an I2C device. 
+3. `Wire.begin(i2c_address);` sets up the Arduino hardware for communication with an I2C device. This only needs to be called once in the `void setup()`.
 4. `Wire.beginTransmission(i2c_address);`: This function accepts a 7 bit address and sets the R/W bit to 0 or WRITE. If an 8-bit address is passed in (like our 1-byte address, `0x68`) the highest bit is truncated (deleted). *Basically, the byte is bit shifted to the left by one bit (`byte << 1`), and the lowest bit (LSB) is set to 0 (WRITE). Our address `0x68` or `01101000` becomes `11010000`.* 
-5. `Wire.write(bAddress >> 8);` Remember how we needed to split up our 12-bit address into two bytes? What's happening here? `bAddress` is the address of the byte we wish to write to. Earlier, we declared this address as an `int`, which is a 2-byte value. Let's see what that looks like:
+5. `Wire.write(bAddress >> 8);` Remember how we needed to split up our 12-bit address into two bytes? What's happening here? `bAddress` is the address of the byte we wish to write to in EEPROM. Earlier, we declared this variable as an `int` with a value of 4095, which is a 2-byte value. Let's enable the x-ray and see what that looks like in binary:
 
 ![int](https://user-images.githubusercontent.com/4484755/164132260-3acb3275-0a8f-48d8-9604-7ad8ebe954ef.png)
 
-You can see we have a high byte and a low byte that make up `int`. When we call the function `wire.write(value);`, `write` only sends 1 byte, the lower byte. You might already be able to see the problem. Our *first word address* needs to contain 4 high "don't care" bits, and the lower 4 bits of the *first word address* needs to contain the higher 4 bits of our 12 bit address. So how do we do this? We bit shift everything to the right by 8 bits using bit shifting: `bAddress >> 8`. Let's take a look and see what happens:
+You can see we have a high byte and a low byte that make up `int bAddress`. When we call the function `wire.write(value);`, `write` only sends 1 byte, the lower byte. You might already be able to see the problem. Our *first word address* needs to contain 4 high "don't care" bits, and the lower 4 bits of the *first word address* needs to contain the higher 4 bits of our 12 bit address. So how do we do this? We bit shift everything to the right by 8 bits using bit shifting: `bAddress >> 8`. With the x-ray back on, we see this:
 
 ![bitshift](https://user-images.githubusercontent.com/4484755/164141273-41b95f11-091f-47ff-9349-d0b6592189cf.png)
 
-Since we shifted `bAddress` to the right by 8 bits, the 8 lower bits are "shifted out of existence" as indicated by red. The green bits are the higher 8 bits of our 12-bit address bits that are now in our `int` lower byte, the byte that `write` will be sending. That's how we get split the 12-bit address higher bytes into *first word address* byte!
+Since we shifted `bAddress` to the right by 8 bits, the 8 lower bits are "shifted out of existence" as indicated by red. The green bits are the higher 8 bits of our 12-bit address and are now in the lower byte of `int`, the byte that `write` will be sending. That's how we get the higher 8 bits of the 12-bit address into *first word address* byte!
 
 6. `Wire.write(bAddress & 0xFF);` writes the lower 8 bits of our 12 bit address `baddress`. How does it do that? `&` is a bitwise AND operator. If you remember, it compares two bits and only if both bits are 1, the resulting output is 1. If we AND `bAddress` with `0xFF`(`=11111111`), it will look like this: 
 
@@ -201,7 +203,7 @@ You can see how `0xFF` is only 8 bits, and it's being AND'd against the lower by
 
 ### Conclusion
 
-I really hope you found this tutorial insightful, and inspired you to set out to use that I2C device that you couldn't find a pre-written library for. I was not able to find any tutorials that walked you through what the I2C code and what it actually does. I had to squeeze out of page 7 on a random Arduino forum that `wire.beginTransmission();` truncates the address's MSB and adds a 0 R/W bit to your address! The Arduino Wire library makes a lot of this stuff quite easy for you, the documentation online is just not as easy and straightforward as I like it to be. I spend an entire week of learning binary, studying the Arduino Wire library, banging my head over the AT24xx datasheet, and learning about random things that I saw in different libraries that had no real applications to my uses. Don't expect to learn everything in one day; it will take hard work, but you can do it! I want to instill in my DIY/Programmer peers that **COPYING CODE FROM STACK DOESN'T TEACH YOU ANYTHING!**. If you copy code from stack, you are more than likely there because you don't understand how to do something, so you copy/paste it and call it a day. Sure it might get your project up and running, but this teaches you absolutely nothing. Isn't there some old fishing fable about teaching vs having it done for you :). 
+I really hope you found this tutorial insightful, and inspired you to set out to use that I2C device that you couldn't find a pre-written library for. I was not able to find any tutorials that walked you through what the I2C code and what it actually does. I had to squeeze out of page 7 on a random Arduino forum that `wire.beginTransmission();` truncates the address's MSB and adds a 0 R/W bit to your address! The Arduino Wire library makes a lot of this stuff quite easy for you, the documentation online is just not as easy and straightforward as I like it to be. I spend an entire week of learning binary, studying the Arduino Wire library, banging my head over the AT24xx datasheet, and learning about random things that I saw in different libraries that had no real applications to my uses. Don't expect to learn everything in one day; it will take hard work, but you can do it! I want to instill in my DIY/Programmer peers that **COPYING CODE FROM STACK DOESN'T TEACH YOU ANYTHING!** If you copy code from stack, you are more than likely there because you don't understand how to do something, so you copy/paste it and call it a day. Sure it might get your project up and running, but this teaches you absolutely nothing. Isn't there some old fishing fable about teaching vs having it done for you :). 
 
 The code I wrote above isn't gospel; there are some best practices you may want to implement like error handling, multi-byte page write/read, data rollover, and other goodly bits. What I wrote is to give you a good baseline to teach you how the I2C library works, and a practical example from the datasheet of a device.
 
