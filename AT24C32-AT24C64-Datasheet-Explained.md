@@ -1,8 +1,10 @@
-# Welcome to the AT24Cxx wiki, the first Arduino EEPROM tutorial that makes sense.
+# Welcome to the AT24Cxx tutorial, the first Arduino EEPROM tutorial that makes sense
 
-I love libraries that folks make and upload to GitHub. They save so much time, and can make tackling new projects a little less intimidating. The problem I continue to run into however is the fact that no one seems to want to take the time to explain how their code works. They're pretty much just like if your setup isn't exactly like mine, than good luck figuring out how to use my library that I put 4 comments on :). 
+I could give you cold frothy glass of my freshest summer mango smoothie, and you would absolutely LOVE it. You might ask me to teach you how to make it yourself so you could impress your friends with your amazing mango smoothies. I could tell you, "Sure you just chuck some mangoes, bananas, guava, peach puree, ice cubes, and water into a blender and viola! Of course that doesn't give you nearly enough information on how to make the smoothie! What are the quantities? If you put too much ice in the blender won't be able to blend it, too much water in and you'll have a liquidous disaster, too much acai in and now it's an acai smoothie with a hint of mango. Where am I going this?
 
-What I'm here to do is change that. I want to explain the in-depth concepts, so that when it comes time for you to customize the code to your applications, you have a great starting place. So if you're interested in how this library works, grab yourself a cup of joe and get ready for good teaching. 
+I love tutorials that DIYers put online. They save so much time, and can make tackling new projects a little less intimidating and easy to comprehend. The problem I continue to run into however is the fact that no one seems to want to take the time to explain how their code *actually works*. They're pretty much just like if your setup isn't exactly like mine, than good luck figuring out how to use this code that I put 4 comments on :). 
+
+What I'm here to do is change that. I want to explain the deeper level concepts, so that when it comes time for you to customize the code to your applications, you have a great starting place. I want to tell you how much mango and how many o.z. of peach puree to put in, and that my secret ingredient is blackberry-infused Bacardi. So if you're interested in how this code works, grab yourself a cup of joe and get ready for long tutorial. In the meantime, all the mango talk has me thirsty for a smoothie so I'll be right back :).
 
 ### For Reference: 
 * Figures correspond with the AT24CXX datasheet
@@ -11,7 +13,8 @@ What I'm here to do is change that. I want to explain the in-depth concepts, so 
 * Every time I reference bits, they will be 0-indexed, just like our code is. This standard will keep us from having any confusion about which bit I'm referring to. 
 * This tutorial is not for absolute beginners; You'll need to do some studying and get a good foundational understanding of I2C communication, the Arduino Wire Library, binary, and bit shifting. You can find links to references below. There are also plenty of excellent tutorials online about these topics taught by folks much more knowledgeable than myself. If you are a beginner, these concepts are not to terribly complicated. Give yourself a week and get studied up!
 * [How I2C Works](https://www.youtube.com/watch?v=6IAkYpmA1DQ)
-* [Arduino Wire Library](https://www.arduino.cc/reference/en/language/functions/communication/wire/)
+* [Arduino Wire Library Functions](https://www.arduino.cc/reference/en/language/functions/communication/wire/)
+* [Arduino Wire Library In-Depth](https://playground.arduino.cc/Main/WireLibraryDetailedReference/)
 * [Bitshift operators](https://www.arduino.cc/en/reference/bitshift)
 * [Binary/DEC/HEX conversion chart](https://tonystrains.com/download/DCC_DecBiHex_Chart.pdf)
 * [RapidTables](https://www.rapidtables.com/convert/number/decimal-to-binary.html) to convert from Hex/Dec/Binary. It's extremely useful. For the purposes of this tutorial, **you will need to use the Dec->Binary converter, not the all in one converter.** The AIO converter takes a number like 4095 and separates it into two bytes (16bits). For our purposes, we just want to convert the decimal number into as many bits as it takes `4095 -> 111111111111`. 
@@ -89,7 +92,7 @@ Let's start by reading page 10 of the datasheet: *"RANDOM READ: A random read re
 3. Once we receive an ACK bit from the AT24Cxx, send *another I2C start condition*.
 4. Send device address again, this time however with the *R/W bit set to READ*. The AT24Cxx will first send an ACK condition, then proceed to shoot us over our requested byte. 
 
-If these starts and stops don't make a lot of sense, don't worry, it'll be much easier to understand in the coding portion of this tutorial. I'm purposefully skipping over the ins and outs of the actual I2C protocol because there are plenty of tutorials that explain how that works. 
+If these starts and stop bits don't make a lot of sense, don't worry, the Arduino I2C library handles all this for us. I'm purposefully skipping over the ins and outs of the actual I2C protocol because there are plenty of tutorials that explain how that works. An in depth on actual start/stop/ack bits is out of the scope of this tutorial. We just need to arrange our data properly, utilize the wire library, and the Arduino Wire library will take care of all the start/stop/ack bits.
 
 What is our data byte going to look like? Once again we'll use our example variables, excluding the data packet:
 - Device "Write" Address = *HEX*`0x68`, *BIN*`11010000` (R/W bit set to **WRITE**)
@@ -104,5 +107,104 @@ What is our data byte going to look like? Once again we'll use our example varia
 
 ![exampleread1](https://user-images.githubusercontent.com/4484755/163901604-cfefb7c4-4ea0-4fb0-80fb-aa13d7624972.png)
 
-Alrighty! That sums up the singular bit write and read portion of the AT24Cxx datasheet. In the next few pages, we are going to cover how to do sequential writes/reads, and of course how to actually program the Arduino to carry out these functions!
+Alrighty! That sums up the singular bit write and read portion of the AT24Cxx datasheet. Now let's figure out the Arduino coding portion to begin saving data!
+
+# Writing the Arduino Code
+
+If you've made it this far, props to you! This won't take too much longer I promise. Alright let's dive int. I mean in :). Let's start by taking a look at the most basic write code example and going through it line by line. 
+
+```
+#include <Wire.h>           // include wire library
+byte i2c_address = 0x68;    // AT24xx device address
+int bAddress = 4095;        // Address of the byte we want to write to
+byte dataByte = 0x3E;       // byte we want to write to memory
+
+void setup() 
+{
+  Serial.begin(9600);       // Start serial coms
+
+  Wire.begin(i2c_address);  // Start wire library with our address  
+  Wire.beginTransmission(i2c_address);    // begin communication with our AT24xx
+  Wire.write(bAddress >> 8);              // write MSB or highest address bits
+  Wire.write(bAddress & 0xFF);            // write LSB or lowest address bits
+  Wire.write(dataByte);                   // write 1 data byte to AT24xx
+  Serial.print("Write status = ");
+  Serial.println(Wire.endTransmission());   // end transmission and print write status
+
+  delay(10);   // wait 10ms for EEPROM to write our packet to memory
+
+  Wire.beginTransmission(i2c_address);    // begin communication with our AT24xx
+  Wire.write(bAddress >> 8);              // write MSB or highest address bits
+  Wire.write(bAddress & 0xFF);            // write LSB or lowest address bits
+  Wire.endTransmission();                 // end transmission
+  Wire.requestFrom(i2c_address, 1);       // we want 1 byte from said device address
+  byte rcvData = Wire.read();             // read the byte from AT24xx into rcvData
+  Serial.print("Byte read = 0x");
+  Serial.println(rcvData, HEX);           // print out HEX value of byte
+  
+}
+
+void loop() 
+{
+  // Arduino you deserve a break!
+}
+```
+1. **It's very important to note, `beginTransmission()` and `write()` are misleading terms, they do NOT send commands/packets to the I2C device.** They are simply queuing commands, which means they are **adding bytes to an internal buffer in the Wire/TWI library. This internal buffer is not sent to the device until `end.Transmission()` is called!** Once `end.Transmission()` is called, it will begin to send the data out to the I2C device using the necessary I2C protocols. Read the in-depth article linked above for more information.
+2. To start, we include the wire library and declare a few variables. This part is pretty self-explanatory. 
+```
+#include <Wire.h>           // include wire library
+byte i2c_address = 0x68;    // AT24xx device address
+int bAddress = 4095;        // Address of the byte we want to write to
+byte dataByte = 0x3E;       // byte we want to write to memory
+```
+3. `Wire.begin(i2c_address);` sets up the Arduino hardware for communication with an I2C device. 
+4. `Wire.beginTransmission(i2c_address);`: This function accepts a 7 bit address and sets the R/W bit to 0 or WRITE. If an 8-bit address is passed in (like our 1-byte address, `0x68`) the highest bit is truncated (deleted). *Basically, the byte is bit shifted to the left by one bit (`byte << 1`), and the lowest bit (LSB) is set to 0 (WRITE). Our address `0x68` or `01101000` becomes `11010000`.* 
+5. `Wire.write(bAddress >> 8);` Remember how we needed to split up our 12-bit address into two bytes? What's happening here? `bAddress` is the address of the byte we wish to write to. Earlier, we declared this address as an `int`, which is a 2-byte value. Let's see what that looks like:
+
+![int](https://user-images.githubusercontent.com/4484755/164132260-3acb3275-0a8f-48d8-9604-7ad8ebe954ef.png)
+
+You can see we have a high byte and a low byte that make up `int`. When we call the function `wire.write(value);`, `write` only sends 1 byte, the lower byte. You might already be able to see the problem. Our *first word address* needs to contain 4 high "don't care" bits, and the lower 4 bits of the *first word address* needs to contain the higher 4 bits of our 12 bit address. So how do we do this? We bit shift everything to the right by 8 bits using bit shifting: `bAddress >> 8`. Let's take a look and see what happens:
+
+![bitshift](https://user-images.githubusercontent.com/4484755/164141273-41b95f11-091f-47ff-9349-d0b6592189cf.png)
+
+Since we shifted `bAddress` to the right by 8 bits, the 8 lower bits are "shifted out of existence" as indicated by red. The green bits are the higher 8 bits of our 12-bit address bits that are now in our `int` lower byte, the byte that `write` will be sending. That's how we get split the 12-bit address higher bytes into *first word address* byte!
+
+6. `Wire.write(bAddress & 0xFF);` writes the lower 8 bits of our 12 bit address `baddress`. How does it do that? `&` is a bitwise AND operator. If you remember, it compares two bits and only if both bits are 1, the resulting output is 1. If we AND `bAddress` with `0xFF`(`=11111111`), it will look like this: 
+
+![and](https://user-images.githubusercontent.com/4484755/164143118-29b7db6c-7ae7-4987-bf55-58455e4568a5.png)
+
+You can see how `0xFF` is only 8 bits, and it's being AND'd against the lower byte of `bAddress`. The resulting operation leaves us with just whatever is left in the lower byte of `bAddress`. Breathe easy now, the hardest part is over!
  
+7. `Wire.write(dataByte);` Send our data byte, `0x3E`.
+
+8. `Serial.print(Wire.endTransmission());`This command sends the entire buffer out to the AT24Cxx, taking care of all the necessary I2C communication protocol jazz. `Wire.endTranmission()` returns a value from 0 to 4, indicating the status of the write. 0 = transmission okay, so we are just going to print that out to the serial monitor just to verify that our packet got sent successfully! 
+
+9. `delay(10);` From page 9 of the datasheet, "*Following receipt of the 8-bit data word, the EEPROM will output a zero and the addressing device, such as a microcontroller, must terminate the write sequence with a stop condition. At this time the EEPROM enters an internally-timed write cycle, *tWR*, to the nonvolatile memory. All inputs are disabled during this write cycle and the EEPROM will not respond until the write is complete.*" On page 5 *tWR* (Write Cycle Time) is defined as having a maximum time of 10ms, so let's give it second to catch its breath before we start shouting at it again!
+
+10. Let's start all over again! In order to read, we are going to write our "dummy" packet, which is exactly the same as the first three lines of our write data packet. Instead of writing a data byte however, we are just going to send that information out with `endTransmission()`. 
+```
+  Wire.beginTransmission(i2c_address);    // begin communication with our AT24xx
+  Wire.write(bAddress >> 8);              // write MSB or highest address bits
+  Wire.write(bAddress & 0xFF);            // write LSB or lowest address bits
+  Wire.endTransmission();                 // end transmission
+```
+11. `Wire.requestFrom(i2c_address, 1);` Very similar to how `beginTransmission()` works. This function accepts a 7 bit address and sets the R/W bit to 1 or READ. If an 8-bit address is passed in (like our 1-byte address, `0x68`) the highest bit is truncated (deleted). *Basically, the byte is bit shifted to the left by one bit (`byte << 1`), and the lowest bit (LSB) is set to 1 (READ). Our address `0x68` or `01101000` becomes `11010001`.* Additionally, we are going to tell the wire library that we only want to read 1 byte of data. This also configures the necessary NACK and STOP bits for the end of the read cycle (after 1 byte is read). 
+
+12. `byte rcvData = Wire.read();` So byte `rcvData` to the byte that is being read from the AT24Cxx. 
+
+13. `Serial.println(rcvData, HEX);` Print out the byte that we just received from the AT24Cxx in HEX! It should match the byte we initially wrote, which was `0x3E`. *Note, when using `Serial.print(value, HEX);`, it does not add the `0x` prefix to the byte. For readability purposes, I added this `0x` in the serial print statement right above this line. 
+
+14. Upload! Let's see if it works:
+
+
+![Sm](https://user-images.githubusercontent.com/4484755/164148035-486bcf83-c4bc-4005-8787-85da1c88e7c2.png)
+
+### Conclusion
+
+I really hope you found this tutorial insightful, and inspired you to set out to use that I2C device that you couldn't find a pre-written library for. I was not able to find any tutorials that walked you through what the I2C code and what it actually does. I had to squeeze out of page 7 on a random Arduino forum that `wire.beginTransmission();` truncates the address's MSB and adds a 0 R/W bit to your address! The Arduino Wire library makes a lot of this stuff quite easy for you, the documentation online is just not as easy and straightforward as I like it to be. I spend an entire week of learning binary, studying the Arduino Wire library, banging my head over the AT24xx datasheet, and learning about random things that I saw in different libraries that had no real applications to my uses. Don't expect to learn everything in one day; it will take hard work, but you can do it! I want to instill in my DIY/Programmer peers that **COPYING CODE FROM STACK DOESN'T TEACH YOU ANYTHING!**. If you copy code from stack, you are more than likely there because you don't understand how to do something, so you copy/paste it and call it a day. Sure it might get your project up and running, but this teaches you absolutely nothing. Isn't there some old fishing fable about teaching vs having it done for you :). 
+
+The code I wrote above isn't gospel; there are some best practices you may want to implement like error handling, multi-byte page write/read, data rollover, and other goodly bits. What I wrote is to give you a good baseline to teach you how the I2C library works, and a practical example from the datasheet of a device.
+
+If you have any questions, comments, or suggestions, please drop them below! I love hearing feedback on how I helped you out or how I could improve anything from my code, teaching method, or material. 
+
+See you in the next one!
