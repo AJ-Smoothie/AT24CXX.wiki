@@ -1,5 +1,7 @@
 # Welcome to the AT24Cxx tutorial, the first Arduino EEPROM tutorial that makes sense
 
+### STILL IN PROGRESS, MY DEVICE ADDRESS IS WRONG LMAO. GIVE ME A FEW DAYS!
+
 I could give you cold frothy glass of my freshest summer mango smoothie, and you would absolutely LOVE it. You might ask me to teach you how to make it yourself so you could impress your friends with your amazing mango smoothies. I could tell you, "Sure you just chuck some mangoes, bananas, guava, peach puree, ice cubes, and water into a blender and viola! Of course that doesn't give you nearly enough information on how to make the smoothie! What are the quantities? If you put too much ice in the blender won't be able to blend it, too much water in and you'll have a liquidous disaster, too much acai in and now it's an acai smoothie with a hint of mango. Where am I going this?
 
 I love tutorials that DIYers put online. They save so much time, and can make tackling new projects a little less intimidating and easy to comprehend. The problem I continue to run into however is the fact that no one seems to want to take the time to explain how their code *actually works*. They're pretty much just like if your setup isn't exactly like mine, than good luck figuring out how to use this code that I put 4 comments on :). 
