@@ -169,13 +169,13 @@ You can see we have a high byte and a low byte that make up `int bAddress`. When
 
 ![bitshift](https://user-images.githubusercontent.com/4484755/164141273-41b95f11-091f-47ff-9349-d0b6592189cf.png)
 
-Since we shifted `bAddress` to the right by 8 bits, the 8 lower bits are "shifted out of existence" as indicated by red. The green bits are the higher 8 bits of our 12-bit address and are now in the lower byte of `int`, the byte that `write` will be sending. That's how we get the higher 8 bits of the 12-bit address into *first word address* byte!
+Since we shifted `bAddress` to the right by 8 bits, the 8 lower bits are "shifted out of existence" as indicated by red. The green bits are the higher 8 bits of our 12-bit address and are now in the lower byte of `int bAddress`, the byte that `write` will be sending. That's how we get the higher 8 bits of the 12-bit address into *first word address* byte!
 
 6. `Wire.write(bAddress & 0xFF);` writes the lower 8 bits of our 12 bit address `baddress`. How does it do that? `&` is a bitwise AND operator. If you remember, it compares two bits and only if both bits are 1, the resulting output is 1. If we AND `bAddress` with `0xFF`(`=11111111`), it will look like this: 
 
 ![and](https://user-images.githubusercontent.com/4484755/164143118-29b7db6c-7ae7-4987-bf55-58455e4568a5.png)
 
-You can see how `0xFF` is only 8 bits, and it's being AND'd against the lower byte of `bAddress`. The resulting operation leaves us with just whatever is left in the lower byte of `bAddress`. Breathe easy now, the hardest part is over!
+You can see how `0xFF` is only 8 bits, and it's being AND'd against the lower byte of `bAddress`. The resulting operation leaves us with just whatever is left in the lower byte of `bAddress` indicated in green. Once again, `write` will only send the lower byte. Breathe easy now, the hardest part is over!
  
 7. `Wire.write(dataByte);` Send our data byte, `0x3E`.
 
