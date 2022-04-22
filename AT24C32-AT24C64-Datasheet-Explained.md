@@ -26,20 +26,23 @@ What I'm here to do is change that. I want to explain the deeper level concepts,
 As most good projects begin, we are going to start by studying the [AT24Cxx datasheet.](https://ww1.microchip.com/downloads/en/DeviceDoc/doc0336.pdf) I just want to make a quick note: If you are trying to understand how to use a device, you are going to need to put some quality time in with the datasheet. I've read this datasheet over and over, and somehow I kept on missing very important bits of information. It is helpful to know what to look for yes, but also don't slack on the datasheet studying. 
 
 * *Data Organization:* Let's start by understanding how the AT24C32 organizes data. It can store up to 4096 bytes of data (AT24C64 = 8192 bytes). **We can address each byte location with a number between 0 and 4095**. 
-* *Device Addressing:* This device has 3 configurable address pins, A0, A1, and A2. These pins can be configured high or low to change the device's actual address to add up to 8 AT24xxs on the same I2C line. The datasheet states "*These bits must compare to their corresponding hardwired
-input pins.*" i.e. if the pin is high, the bit needs to be high and vice versa. If we take a look at Figure 1 we can see which bits they are referring to.
+* *Device Addressing:* This device has 3 configurable address pins, A0, A1, and A2. *"These pins can be configured high or low to change the device's actual address to add up to 8 AT24xxs on the same I2C line."* You can see by the binary table below in the green columns how we can configure the AT24Cxx hardware to add up to 8 different device addresses. **Remember, everything we talk about is zero-indexed.**
+ 
+![binarytablesmall](https://user-images.githubusercontent.com/4484755/163755639-097fc704-62ee-46b0-b970-f2eec3fd5f64.png)
+
+
+The datasheet continues, *"These bits must compare to their corresponding hardwired input pins. The A2, A1, and A0 pins use an internal proprietary circuit that biases them to a logic low condition if the pins are allowed to float.*" i.e. if the pin is LOW, the corresponding bit needs to be low and vice versa. If we take a look at Figure 1 we can see which bits they are referring to.
 
 ### Figure 1:
 
 ![deviceAddressing](https://user-images.githubusercontent.com/4484755/163756411-af59890d-6245-4168-b5bc-0927af4759da.png)
 
-You can see by the binary table below in the green columns how we can configure the device to add up to 8 devices. **Remember, everything we talk about is zero-indexed.**
- 
-![binarytablesmall](https://user-images.githubusercontent.com/4484755/163755639-097fc704-62ee-46b0-b970-f2eec3fd5f64.png)
+On page 9 the datasheet says: "*The device address word consists of a mandatory one, zero sequence for the first four most significant bits as shown.*" Let's take a look at the hardware. Based on the board I bought, I can tell that pins A0, A1, and A2 are pulled up to VCC through 4.7K resistors. I found this out by probing the circuit board with my multimeter in continuity mode. It looks like this:
 
-Also important to note is that if the pins are left not connected (NC) or "floating", they are tied to GND internally (logic low). This is described in the datasheet. On the breakout board that I got for this device, the pins are left floating, so I know that bits A0, A2, and A3 are going to be 0. What I still don't understand is they never give you a default device address!? Either way, doesn't affect us. 
+![20220420_191646](https://user-images.githubusercontent.com/4484755/164605020-51d63092-04d4-4656-b381-3d6d5d30a162.jpg)
 
-Lets go about finding a device address for this chip. I ran the [Arduino I2C Scanner](https://playground.arduino.cc/Main/I2cScanner/) to find out what the device address was. Since my breakout board had a DS3231 clock module, I saw 2 devices. I looked up the first address I saw which was `0x57`. If you convert that to binary, you can see that the lower 3 bits are 1s, so that one's already out, leaving me with **`0x68`**. `0x68` converts to `01101000`, and we can see the lower three bits are low, corresponding with the hardware; we are good to go! 
+With this information, we can determine what our address is. Since A0, A1, and A2 are pulled high, their corresponding bits also need to be high. After adding the mandatory `1010` sequence, our address is going to look like this: `1010111` which equals **`0x57`**. 
+
 
 Now here is something that is very important. If you're like me, you studied up on how I2C works, and you know that I2C only uses 7- or 10-bit addresses, so why does the datasheet keep saying "8-bit address"? This is technically incorrect terminology. There's ones sentence on page 9 that took me 15 reads to finally see, *"The eighth bit of the device address is the read/write operation select bit."* Okay so instead of calling it a 7-bit address like everyone else, they call it an 8-bit because they are including the R/W bit. Thanks for following standard terminology! This means that we can only use the 7 highest bits of the byte for the device address. If this chip had the option to update a register containing the device address, we'd only be able to go up to 127 (highest 7-bit number possible). But we can't so not a huge deal right now. 
 
@@ -52,7 +55,7 @@ Normally at this point, folks would jump into programming their Arduino. Let's p
 ### Byte Write:
 
 Our example values are:
-- Device "Write" Address = *HEX*`0x68`, *BIN*`11010000` (lowest bit being the R/W bit is set to **WRITE**)
+- Device "Write" Address = *HEX*`0x57`, *BIN*`10101110` (lowest bit being the R/W bit is set to **WRITE**)
 - Byte write location = *DEC*`4095`, *BIN*`111111111111` 
 - Data byte = *HEX*`0x3E`, *BIN*`00111110`
 
@@ -61,7 +64,7 @@ Let's start with the most basic write. Take a look at **Figure 2** to see how we
 ### Figure 2:
 ![examplewrite1](https://user-images.githubusercontent.com/4484755/164581297-78e3c683-1017-4aa7-816e-cd1b11023af0.png)+
 
-1. Device Address & R/W bit: Our address is `0x68` or in binary, `01101000`. Since we are not using the most significant bit (MSB) in our address byte (we're using a 7-bit address), we can bitshift everything to the left by 1 bit, leaving a free "spot" for our R/W bit. So `01101000 << 1` becomes `11010000`. The AT24Cxx knows that are only using the 7 highest bits for the address, so it knows that `11010000` is `0x68`. We understand this to be true because in Figure 2, they show the 7th bit of the first packet as MSB and the 1st bit as LSB, with the 0th bit being the R/W bit. (remember, I'm using 0-indexed numbers). The 0th bit R/W is set to 0 indicating a write to the AT24Cxx.
+1. Device Address & R/W bit: Our address is `0x57` or in binary, `01010111`. Since we are not using the most significant bit (MSB) in our address byte (we're using a 7-bit address), we can bitshift everything to the left by 1 bit, leaving a free "spot" for our R/W bit. So `01010111 << 1` becomes `10101110`. The AT24Cxx knows that are only using the 7 highest bits for the address, so it knows that `10101110` is `0x57`. We understand this to be true because in Figure 2, they show the 7th bit of the first packet as MSB and the 1st bit as LSB, with the 0th bit being the R/W bit. (remember, I'm using 0-indexed numbers). The 0th bit R/W is set to 0 indicating a write to the AT24Cxx.
 
 2. Byte Address: **(Don't confuse this with device address!)** Let's address the 4096th byte of the AT24C32's memory (the last byte) so we can see how the split 12-bit address works. Remember the 4096th byte is going to be addressed with the number `4095` (the last time I'll call attention to 0-indexing!). If we convert `4095` to binary, we get `111111111111`. Looking at **Figure 2**, you can see how the first 4 bits of our 12 bit address go into the lowest bits of the *first word address byte*, and the remaining 8 bits go into the *second word address byte*. **What about the highest 4 bits of the *first word address*?** The 4th highest bits of the *first word address* are "don't care" bits for the AT24C32. We can write ones or zeros to those bits as it does not matter, as our address is only 12 bits, with our MSB being in the 3rd (or 4th for 64K) bit of the *first word address*. In my annotation, the AT24C32's MSB is in bold, and the AT24C64's MSB is regular font. I left them as the stars and cross for reference as they don't matter.  
 
@@ -71,7 +74,7 @@ Let's start with the most basic write. Take a look at **Figure 2** to see how we
 
 ### Annotation 1: 
 
-![examplewrite1](https://user-images.githubusercontent.com/4484755/163901548-a370d5cb-c046-44ab-b21f-e58206cc12e9.png)
+![exampleread1](https://user-images.githubusercontent.com/4484755/164602087-2ff5326d-93ca-49f3-858a-ed7caabfdf22.png)
 
 
 Hopefully by now you understand where all the bits go and what they mean. Let's focus our attention now on how to read from the device. 
@@ -212,5 +215,9 @@ The code I wrote above isn't gospel; there are some best practices you may want 
 If you have any questions, comments, or suggestions, please drop them below! I love hearing feedback on how I helped you out or how I could improve anything from my code, teaching method, or material. 
 
 See you in the next one!
+
+
+
+
 
 
