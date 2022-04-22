@@ -59,7 +59,7 @@ Our example values are:
 Let's start with the most basic write. Take a look at **Figure 2** to see how we need to organize our data packet. 
 
 ### Figure 2:
-![bytewrite](https://user-images.githubusercontent.com/4484755/163761687-d9617c88-6ba5-469f-bd94-c7fd41b0042f.png)
+![examplewrite1](https://user-images.githubusercontent.com/4484755/164581297-78e3c683-1017-4aa7-816e-cd1b11023af0.png)+
 
 1. Device Address & R/W bit: Our address is `0x68` or in binary, `01101000`. Since we are not using the most significant bit (MSB) in our address byte (we're using a 7-bit address), we can bitshift everything to the left by 1 bit, leaving a free "spot" for our R/W bit. So `01101000 << 1` becomes `11010000`. The AT24Cxx knows that are only using the 7 highest bits for the address, so it knows that `11010000` is `0x68`. We understand this to be true because in Figure 2, they show the 7th bit of the first packet as MSB and the 1st bit as LSB, with the 0th bit being the R/W bit. (remember, I'm using 0-indexed numbers). The 0th bit R/W is set to 0 indicating a write to the AT24Cxx.
 
@@ -212,3 +212,5 @@ The code I wrote above isn't gospel; there are some best practices you may want 
 If you have any questions, comments, or suggestions, please drop them below! I love hearing feedback on how I helped you out or how I could improve anything from my code, teaching method, or material. 
 
 See you in the next one!
+
+
