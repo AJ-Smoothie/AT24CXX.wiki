@@ -1,7 +1,5 @@
 # Welcome to the AT24Cxx tutorial, the first Arduino EEPROM tutorial that makes sense
 
-### STILL IN PROGRESS, MY DEVICE ADDRESS IS WRONG LMAO. GIVE ME A FEW DAYS!
-
 I love tutorials that DIYers put online. They save so much time, and can make tackling new projects a little less intimidating and easy to comprehend. The problem I continue to run into however is the fact that no one seems to want to take the time to explain how their code or circuit *actually works*. They're pretty much just like if your setup isn't exactly like mine, than good luck figuring out how to use this code that I put 4 comments on. 
 
 What I'm here to do is change that. I want to explain the deeper level concepts, so that when it comes time for you to customize the code to your applications, you have a great starting place. So if you're interested in how this code works, grab yourself a cup of joe and get ready for long tutorial.
@@ -49,7 +47,7 @@ Now here is something that is very important. If you're like me, you studied up 
 
 ## The Byte Write Data Packet
 
-Normally at this point, folks would jump into programming their Arduino. Let's pump the brakes, forget about the Arduino for a few minutes, and just figure out what exactly we need to send to read and write to the AT24Cxx. 
+Let's figure out what exactly we need to send to read and write 1 byte to the AT24Cxx. 
 
 ### Byte Write:
 
@@ -61,7 +59,7 @@ Our example values are:
 Let's start with the most basic write. Take a look at **Figure 2** to see how we need to organize our data packet. 
 
 ### Figure 2:
-![examplewrite1](https://user-images.githubusercontent.com/4484755/164581297-78e3c683-1017-4aa7-816e-cd1b11023af0.png)+
+![bytewrite](https://user-images.githubusercontent.com/4484755/164998798-092db180-7807-477e-a8ca-132dc144e260.png)
 
 1. Device Address & R/W bit: Our address is `0x57` or in binary, `01010111`. Remember we can only send 8 bits at a time. We have a small problem because the lowest bit of the first device address byte is the *R/W bit*. How do we deal with this? Notice our address, `01010111`. If you're familiar with binary, the MSB (most significant bit) here is a zero. We don't need the MSB to show the number `0x57`, we only need the lowest 7 bits to do that. We can simply chop off the MSB and use 7 bits for our address, `1010111`. *Note, the highest number that you can make with 7 bits is decimal 127 or HEX `0x7F`.* Since we are not using the MSB in our address byte, we can bitshift everything to the left by 1 bit, leaving a free "spot" for our R/W bit. Bit shifting is literally shifting bits by a desired amount, in our case 1 bit to the left.  So `01010111 << 1` becomes `10101110`. The AT24Cxx knows that are only using the 7 highest bits for the address, so it knows that `10101110` is `0x57`. We understand this to be true because in Figure 2, they show the 7th bit of the device address packet as MSB and the 1st bit as LSB, with the 0th bit being the R/W bit. (remember, I'm using 0-indexed numbers). The 0th bit R/W is set to 0 indicating a write to the AT24Cxx.
 
@@ -216,6 +214,7 @@ I also did not make much mention of the start/stop/ack bits. If your device requ
 If you have any questions, comments, or suggestions, please drop them below! I love hearing feedback on how I helped you out or how I could improve anything from my code, teaching method, or material. 
 
 See you in the next one!
+
 
 
 
