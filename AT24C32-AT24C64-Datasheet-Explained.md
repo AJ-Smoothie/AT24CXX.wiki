@@ -194,7 +194,7 @@ You can see how `0xFF` is only 8 bits, and it's being AND'd against the lower by
   Wire.write(bAddress & 0xFF);            // write LSB or lowest address bits
   Wire.endTransmission();                 // end transmission
 ```
-11. `Wire.requestFrom(i2c_address, 1);` Very similar to how `beginTransmission()` works. This function accepts a 7 bit address and sets the R/W bit to 1 or READ. If an 8-bit address is passed in (like our 1-byte address, `0x57`) the highest bit is truncated (deleted). *Basically, the byte is bit shifted to the left by one bit (`byte << 1`), and the lowest bit is set to 0 (WRITE). Our address packet is `0x57` or `01010111` becomes `10101110`.* Additionally, we are going to tell the wire library that we only want to read 1 byte of data. This also configures the necessary NACK and STOP bits for the end of the read cycle (after 1 byte is read). 
+11. `Wire.requestFrom(i2c_address, 1);` Very similar to how `beginTransmission()` works. This function accepts a 7 bit address and sets the R/W bit to 1 or READ. If an 8-bit address is passed in (like our 1-byte address, `0x57`) the highest bit is truncated (deleted). *Basically, the byte is bit shifted to the left by one bit (`byte << 1`), and the lowest bit is set to 1 (READ). Our address packet is `0x57` or `01010111` becomes `10101111`.* Additionally, we are going to tell the wire library that we only want to read 1 byte of data. This also configures the necessary NACK and STOP bits for the end of the read cycle (after 1 byte is read). 
 
 12. `byte rcvData = Wire.read();` Set byte `rcvData` to the byte that is being read from the AT24Cxx. 
 
