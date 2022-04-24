@@ -2,11 +2,9 @@
 
 ### STILL IN PROGRESS, MY DEVICE ADDRESS IS WRONG LMAO. GIVE ME A FEW DAYS!
 
-I could give you cold frothy glass of my freshest summer mango smoothie, and you would absolutely LOVE it. You might ask me to teach you how to make it yourself so you could impress your friends with your amazing mango smoothies. I could tell you, "Sure you just chuck some mangoes, bananas, guava, peach puree, ice cubes, and water into a blender and viola! Of course that doesn't give you nearly enough information on how to make the smoothie! What are the quantities? If you put too much ice in the blender won't be able to blend it, too much water in and you'll have a liquidous disaster, too much acai in and now it's an acai smoothie with a hint of mango. Where am I going this?
+I love tutorials that DIYers put online. They save so much time, and can make tackling new projects a little less intimidating and easy to comprehend. The problem I continue to run into however is the fact that no one seems to want to take the time to explain how their code or circuit *actually works*. They're pretty much just like if your setup isn't exactly like mine, than good luck figuring out how to use this code that I put 4 comments on. 
 
-I love tutorials that DIYers put online. They save so much time, and can make tackling new projects a little less intimidating and easy to comprehend. The problem I continue to run into however is the fact that no one seems to want to take the time to explain how their code *actually works*. They're pretty much just like if your setup isn't exactly like mine, than good luck figuring out how to use this code that I put 4 comments on :). 
-
-What I'm here to do is change that. I want to explain the deeper level concepts, so that when it comes time for you to customize the code to your applications, you have a great starting place. I want to tell you how much mango and how many o.z. of peach puree to put in, and that my secret ingredient is blackberry-infused Bacardi. So if you're interested in how this code works, grab yourself a cup of joe and get ready for long tutorial. In the meantime, all the mango talk has me thirsty for a smoothie so I'll be right back :).
+What I'm here to do is change that. I want to explain the deeper level concepts, so that when it comes time for you to customize the code to your applications, you have a great starting place. So if you're interested in how this code works, grab yourself a cup of joe and get ready for long tutorial.
 
 ### For Reference: 
 * Figures correspond with the AT24CXX datasheet
@@ -37,13 +35,13 @@ As most good projects begin, we are going to start by studying the [AT24Cxx data
 ![binarytablesmall](https://user-images.githubusercontent.com/4484755/163755639-097fc704-62ee-46b0-b970-f2eec3fd5f64.png)
 
 
-The datasheet continues, *"These bits must compare to their corresponding hardwired input pins. The A2, A1, and A0 pins use an internal proprietary circuit that biases them to a logic low condition if the pins are allowed to float.*" i.e. if the pin is LOW, the corresponding bit needs to be low and vice versa. 
+The datasheet continues, *"These bits must compare to their corresponding hardwired input pins. The A0, A1, and A2 pins use an internal proprietary circuit that biases them to a logic low condition if the pins are allowed to float.*" i.e. if the pin is LOW, the corresponding bit needs to be low and vice versa. 
 
-Let's take a look at the hardware. Based on the board I bought, I can tell that pins A0, A1, and A2 are pulled up to VCC through 4.7K resistors. I found this out by probing the circuit board with my multimeter in continuity mode. It looks like this:
+Let's take a look at the hardware. Based on the board I bought, I can tell that pins A0, A1, and A2 are pulled up to VCC through 4.7K resistors, meaning that their corresponding bits will need to be high. I found this out by probing the circuit board with my multimeter in continuity mode. It looks like this:
 
 ![20220420_191646](https://user-images.githubusercontent.com/4484755/164605020-51d63092-04d4-4656-b381-3d6d5d30a162.jpg)
 
-Also we cannot forget this small line in the: Page 9 says: "*The device address word consists of a mandatory one, zero sequence for the first four most significant bits as shown.*" With this information, we can determine what our address is. Since A0, A1, and A2 are pulled high, their corresponding bits also need to be high. After adding the mandatory `1010` sequence, our address is going to look like this: `01010111` which equals **`0x57`**. 
+Also we cannot forget this small line in the datasheet: Page 9 says, "*The device address word consists of a mandatory one, zero sequence for the first four most significant bits as shown.*" With this information, we can determine what our address is. Simply start with the mandatory sequence, `1010` and add the 3 high bits from A0, A1, and A2. Our address is going to be **`01010111`** which when put into a binary to hex calculator it equals **`0x57`**. 
 
 Now here is something that is very important. If you're like me, you studied up on how I2C works, and you know that I2C only uses 7- or 10-bit addresses, so why does the datasheet keep saying "8-bit address"? This is technically incorrect terminology. There's one sentence on page 9 that took me 15 reads to finally see, *"The eighth bit of the device address is the read/write operation select bit."* Okay so instead of calling it a 7-bit address like everyone else, they call it an 8-bit because they are including the R/W bit. Thanks for following standard terminology! This means that we can only use the 7 highest bits of the device address byte for the device address. 
 
@@ -56,7 +54,7 @@ Normally at this point, folks would jump into programming their Arduino. Let's p
 ### Byte Write:
 
 Our example values are:
-- Device "Write" Address = *HEX*`0x57`, *BIN*`10101110` (lowest bit being the R/W bit is set to **WRITE**)
+- Device Address = *HEX*`0x57`, *BIN*`01010111`
 - Byte write location = *DEC*`4095`, *BIN*`111111111111` 
 - Data byte = *HEX*`0x3E`, *BIN*`00111110`
 
@@ -65,7 +63,7 @@ Let's start with the most basic write. Take a look at **Figure 2** to see how we
 ### Figure 2:
 ![examplewrite1](https://user-images.githubusercontent.com/4484755/164581297-78e3c683-1017-4aa7-816e-cd1b11023af0.png)+
 
-1. Device Address & R/W bit: Our address is `0x57` or in binary, `01010111`. Since we are not using the most significant bit (MSB) in our address byte (we're using a 7-bit address), we can bitshift everything to the left by 1 bit, leaving a free "spot" for our R/W bit. So `01010111 << 1` becomes `10101110`. The AT24Cxx knows that are only using the 7 highest bits for the address, so it knows that `10101110` is `0x57`. We understand this to be true because in Figure 2, they show the 7th bit of the first packet as MSB and the 1st bit as LSB, with the 0th bit being the R/W bit. (remember, I'm using 0-indexed numbers). The 0th bit R/W is set to 0 indicating a write to the AT24Cxx.
+1. Device Address & R/W bit: Our address is `0x57` or in binary, `01010111`. Remember we can only send 8 bits at a time. We have a small problem because the lowest bit of the first device address byte is the *R/W bit*. How do we deal with this? Notice our address, `01010111`. If you're familiar with binary, the MSB (most significant bit) here is a zero. We don't need the MSB to show the number `0x57`, we only need the lowest 7 bits to do that. We can simply chop off the MSB and use 7 bits for our address, `1010111`. *Note, the highest number that you can make with 7 bits is decimal 127 or HEX `0x7F`.* Since we are not using the MSB in our address byte, we can bitshift everything to the left by 1 bit, leaving a free "spot" for our R/W bit. Bit shifting is literally shifting bits by a desired amount, in our case 1 bit to the left.  So `01010111 << 1` becomes `10101110`. The AT24Cxx knows that are only using the 7 highest bits for the address, so it knows that `10101110` is `0x57`. We understand this to be true because in Figure 2, they show the 7th bit of the device address packet as MSB and the 1st bit as LSB, with the 0th bit being the R/W bit. (remember, I'm using 0-indexed numbers). The 0th bit R/W is set to 0 indicating a write to the AT24Cxx.
 
 2. Byte Address: **(Don't confuse this with device address!)** Let's address the 4096th byte of the AT24C32's memory (the last byte) so we can see how the split 12-bit address works. Remember the 4096th byte is going to be addressed with the number `4095` (the last time I'll call attention to 0-indexing!). If we convert `4095` to binary, we get `111111111111`. Looking at **Figure 2**, you can see how the first 4 bits of our 12 bit address go into the lowest bits of the *first word address byte*, and the remaining 8 bits go into the *second word address byte*. **What about the highest 4 bits of the *first word address*?** The 4th highest bits of the *first word address* are "don't care" bits for the AT24C32. We can write ones or zeros to those bits as it does not matter, as our address is only 12 bits, with our MSB being in the 3rd (or 4th for 64K) bit of the *first word address*. In my annotation, the AT24C32's MSB is in bold, and the AT24C64's MSB is regular font. I left them as the stars and cross for reference as they don't matter.  
 
@@ -75,7 +73,7 @@ Let's start with the most basic write. Take a look at **Figure 2** to see how we
 
 ### Annotation 1: 
 
-![exampleread1](https://user-images.githubusercontent.com/4484755/164602087-2ff5326d-93ca-49f3-858a-ed7caabfdf22.png)
+![examplewrite1](https://user-images.githubusercontent.com/4484755/164997430-1b14d345-9d99-46a0-9d5a-e461437bf647.png)
 
 
 Hopefully by now you understand where all the bits go and what they mean. Let's focus our attention now on how to read from the device. 
@@ -101,12 +99,12 @@ Let's start by reading page 10 of the datasheet: *"RANDOM READ: A random read re
 If these starts and stop bits don't make a lot of sense, don't worry, the Arduino I2C library handles all this for us. I'm purposefully skipping over the ins and outs of the actual I2C protocol because there are plenty of tutorials that explain how that works. An in depth on actual start/stop/ack bits is out of the scope of this tutorial. We just need to arrange our data properly, utilize the wire library, and the Arduino Wire library will take care of all the start/stop/ack bits.
 
 What is our data byte going to look like? Once again we'll use our example variables, excluding the data packet:
-- Device "Write" Address = *HEX*`0x68`, *BIN*`11010000` (R/W bit set to **WRITE**)
+- Device "Write" Address Packet = *HEX*`0x57`, *BIN*`10101110` (R/W bit set to **WRITE**)
 - Byte write location = *DEC*`4095`, *BIN*`111111111111` 
-- Device "Read" Address = *HEX*`0x68`, *BIN*`11010001` (R/W bit set to **READ**)
+- Device "Read" Address Packet = *HEX*`0x57`, *BIN*`10101111` (R/W bit set to **READ**)
 - Incoming data byte = *HEX*`0x3E`, *BIN*`00111110`
 
-**Note: The second send of the device address is being sent with the R/W bit set to READ.**
+**Note: The second send of the device address packet is being sent with the R/W bit set to READ.**
 
 
 ### Annotation 2:
@@ -117,11 +115,11 @@ Alrighty! That sums up the singular bit write and read portion of the AT24Cxx da
 
 # Writing the Arduino Code
 
-If you've made it this far, props to you! This won't take too much longer I promise. Alright let's dive int. I mean in :). Let's start by taking a look at the most basic write/read code example and going through it line by line. 
+If you've made it this far, props to you! This won't take too much longer I promise. Alright let's dive in. We'll start by taking a look at the most basic write/read code example and going through it line by line. 
 
 ```
 #include <Wire.h>           // include wire library
-byte i2c_address = 0x68;    // AT24Cxx device address
+byte i2c_address = 0x57;    // AT24Cxx device address
 int bAddress = 4095;        // Address of the byte we want to write to
 byte dataByte = 0x3E;       // byte we want to write to memory
 
@@ -161,13 +159,13 @@ void loop()
 2. To start, we include the wire library and declare a few variables. This part is pretty self-explanatory. 
 ```
 #include <Wire.h>           // include wire library
-byte i2c_address = 0x68;    // AT24Cxx device address
+byte i2c_address = 0x57;    // AT24Cxx device address
 int bAddress = 4095;        // Address of the byte we want to write to
 byte dataByte = 0x3E;       // byte we want to write to memory
 ```
 3. `Wire.begin(i2c_address);` sets up the Arduino hardware for communication with an I2C device. This only needs to be called once in the `void setup()`.
-4. `Wire.beginTransmission(i2c_address);`: This function accepts a 7 bit address and sets the R/W bit to 0 or WRITE. If an 8-bit address is passed in (like our 1-byte address, `0x68`) the highest bit is truncated (deleted). *Basically, the byte is bit shifted to the left by one bit (`byte << 1`), and the lowest bit (LSB) is set to 0 (WRITE). Our address `0x68` or `01101000` becomes `11010000`.* 
-5. `Wire.write(bAddress >> 8);` Remember how we needed to split up our 12-bit address into two bytes? What's happening here? `bAddress` is the address of the byte we wish to write to in EEPROM. Earlier, we declared this variable as an `int` with a value of 4095, which is a 2-byte value. Let's enable the x-ray and see what that looks like in binary:
+4. `Wire.beginTransmission(i2c_address);`: This function accepts a 7 bit address and sets the R/W bit to 0 or WRITE. If an 8-bit address is passed in (like our 1-byte address, `0x57`) the highest bit is truncated (deleted). *Basically, the byte is bit shifted to the left by one bit (`byte << 1`), and the lowest bit is set to 0 (WRITE). Our address packet is `0x57` or `01010111` becomes `10101110`.* 
+5. `Wire.write(bAddress >> 8);` Remember how we needed to split up our 12-bit address into two bytes? What's happening here? `bAddress` is the address of the byte we wish to write to in EEPROM. Earlier, we declared this variable as an `int` with a value of 4095. The datatype `int` is a 2-byte value. Let's enable the x-ray and see what that looks like in binary:
 
 ![int](https://user-images.githubusercontent.com/4484755/164132260-3acb3275-0a8f-48d8-9604-7ad8ebe954ef.png)
 
@@ -175,9 +173,9 @@ You can see we have a high byte and a low byte that make up `int bAddress`. When
 
 ![bitshift](https://user-images.githubusercontent.com/4484755/164141273-41b95f11-091f-47ff-9349-d0b6592189cf.png)
 
-Since we shifted `bAddress` to the right by 8 bits, the 8 lower bits are "shifted out of existence" as indicated by red. The green bits are the higher 8 bits of our 12-bit address and are now in the lower byte of `int bAddress`, the byte that `write` will be sending. That's how we get the higher 8 bits of the 12-bit address into *first word address* byte!
+Since we shifted `bAddress` to the right by 8 bits, the 8 lower bits are "shifted out of existence" as indicated by red. The lower byte of `int bAddress` shown in green now has the 4 "don't care" bits, and the 4 higher bits of our 12 bit address. `write` will be sending the lower 8 bits shown in green of `int bAddress`. 
 
-6. `Wire.write(bAddress & 0xFF);` writes the lower 8 bits of our 12 bit address `baddress`. How does it do that? `&` is a bitwise AND operator. If you remember, it compares two bits and only if both bits are 1, the resulting output is 1. If we AND `bAddress` with `0xFF`(`=11111111`), it will look like this: 
+6. `Wire.write(bAddress & 0xFF);` writes the lower 8 bits of our 12 bit address `baddress`. How does it do that? `&` is a bitwise AND operator. If you remember, it compares two bits and only if both bits are 1, the resulting output is 1. If we AND `bAddress` with `0xFF`(`11111111`), it will look like this: 
 
 ![and](https://user-images.githubusercontent.com/4484755/164143118-29b7db6c-7ae7-4987-bf55-58455e4568a5.png)
 
@@ -196,9 +194,9 @@ You can see how `0xFF` is only 8 bits, and it's being AND'd against the lower by
   Wire.write(bAddress & 0xFF);            // write LSB or lowest address bits
   Wire.endTransmission();                 // end transmission
 ```
-11. `Wire.requestFrom(i2c_address, 1);` Very similar to how `beginTransmission()` works. This function accepts a 7 bit address and sets the R/W bit to 1 or READ. If an 8-bit address is passed in (like our 1-byte address, `0x68`) the highest bit is truncated (deleted). *Basically, the byte is bit shifted to the left by one bit (`byte << 1`), and the lowest bit (LSB) is set to 1 (READ). Our address `0x68` or `01101000` becomes `11010001`.* Additionally, we are going to tell the wire library that we only want to read 1 byte of data. This also configures the necessary NACK and STOP bits for the end of the read cycle (after 1 byte is read). 
+11. `Wire.requestFrom(i2c_address, 1);` Very similar to how `beginTransmission()` works. This function accepts a 7 bit address and sets the R/W bit to 1 or READ. If an 8-bit address is passed in (like our 1-byte address, `0x57`) the highest bit is truncated (deleted). *Basically, the byte is bit shifted to the left by one bit (`byte << 1`), and the lowest bit is set to 0 (WRITE). Our address packet is `0x57` or `01010111` becomes `10101110`.* Additionally, we are going to tell the wire library that we only want to read 1 byte of data. This also configures the necessary NACK and STOP bits for the end of the read cycle (after 1 byte is read). 
 
-12. `byte rcvData = Wire.read();` So byte `rcvData` to the byte that is being read from the AT24Cxx. 
+12. `byte rcvData = Wire.read();` Set byte `rcvData` to the byte that is being read from the AT24Cxx. 
 
 13. `Serial.println(rcvData, HEX);` Print out the byte that we just received from the AT24Cxx in HEX! It should match the byte we initially wrote, which was `0x3E`. *Note, when using `Serial.print(value, HEX);`, it does not add the `0x` prefix to the byte. For readability purposes, I added this `0x` in the serial print statement right above this line. 
 
@@ -209,13 +207,16 @@ You can see how `0xFF` is only 8 bits, and it's being AND'd against the lower by
 
 ### Conclusion
 
-I really hope you found this tutorial insightful, and inspired you to set out to use that I2C device that you couldn't find a pre-written library for. I was not able to find any tutorials that walked you through what the I2C code and what it actually does. I had to squeeze out of page 7 on a random Arduino forum that `wire.beginTransmission();` truncates the address's MSB and adds a 0 R/W bit to your address! The Arduino Wire library makes a lot of this stuff quite easy for you, the documentation online is just not as easy and straightforward as I like it to be. I spend an entire week of learning binary, studying the Arduino Wire library, banging my head over the AT24xx datasheet, and learning about random things that I saw in different libraries that had no real applications to my uses. Don't expect to learn everything in one day; it will take hard work, but you can do it! I want to instill in my DIY/Programmer peers that **COPYING CODE FROM STACK DOESN'T TEACH YOU ANYTHING!** If you copy code from stack, you are more than likely there because you don't understand how to do something, so you copy/paste it and call it a day. Sure it might get your project up and running, but this teaches you absolutely nothing. Isn't there some old fishing fable about teaching vs having it done for you :). 
+I really hope you found this tutorial insightful, and inspired you to set out to use that I2C device that you couldn't find a pre-written library for. I was not able to find any tutorials that walked you through what the I2C code and what it actually does. I had to squeeze out of page 7 on a random Arduino forum that `wire.beginTransmission();` truncates the address's MSB and adds a 0 R/W bit to your address! The Arduino Wire library makes a lot of this stuff quite easy for you, the documentation online is just not as easy and straightforward as I like it to be. I spent an entire week of learning binary, studying the Arduino Wire library, banging my head over the AT24xx datasheet, and learning about random things that I saw in different libraries that had no real applications to my uses. Don't expect to learn everything in one day; it will take hard work, but you can do it! I want to instill in my DIY/Programmer peers that **COPYING AND PASTING CODE YOU DON'T UNDERSTAND DOESN'T TEACH YOU ANYTHING!** If you copy/paste code, sure it might get your project up and running, but this teaches you absolutely nothing. Isn't there some old fishing fable about teaching vs having it done for you :). 
 
 The code I wrote above isn't gospel; there are some best practices you may want to implement like error handling, multi-byte page write/read, data rollover, and other goodly bits. What I wrote is to give you a good baseline to teach you how the I2C library works, and a practical example from the datasheet of a device.
+
+I also did not make much mention of the start/stop/ack bits. If your device requires some unusual or very specific conditions, check out the links I provided in the beginning on the Arduino Wire library. It will tell you which commands to use to send start, stop, restart bits, and etc. 
 
 If you have any questions, comments, or suggestions, please drop them below! I love hearing feedback on how I helped you out or how I could improve anything from my code, teaching method, or material. 
 
 See you in the next one!
+
 
 
 
