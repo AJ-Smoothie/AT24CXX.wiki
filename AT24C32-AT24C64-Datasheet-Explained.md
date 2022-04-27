@@ -4,6 +4,19 @@ I love tutorials that DIYers put online. They save so much time, and can make ta
 
 What I'm here to do is change that. I want to explain the deeper level concepts, so that when it comes time for you to customize the code to your applications, you have a great starting place. So if you're interested in how this code works, grab yourself a cup of joe and get ready for long tutorial.
 
+### What I cover:
+##### Datasheet Portion:
+* How to read and understand the AT24 (or other I2C device) datasheet
+* Determine device address from datasheet
+* How to organize a data packet based on datasheet. We thoroughly examine the packet structure outlined in the datasheet and use that information to construct our data packet. 
+* Understand what an 8 bit address really means
+##### Arduino Coding Portion:
+* How to write the Arduino code and *understand every line*
+* How to split a 12-bit address across 2 bytes with
+* How to understand these lines `Wire.write(byte >> 8);` & `Wire.write(byte & 0xFF);`
+* How the Arduino Wire library works from the functions to the start, stop, and ACK bits. 
+
+
 ### For Reference: 
 * Figures correspond with the AT24CXX datasheet
 * Annotations refer to my uploaded images for easy explanations
@@ -94,7 +107,7 @@ Let's start by reading page 10 of the datasheet: *"RANDOM READ: A random read re
 3. Once we receive an ACK bit from the AT24Cxx, send *another I2C start condition*.
 4. Send device address again, this time however with the *R/W bit set to READ*. The AT24Cxx will first send an ACK condition, then proceed to shoot us over our requested byte. 
 
-If these starts and stop bits don't make a lot of sense, don't worry, the Arduino I2C library handles all this for us. I'm purposefully skipping over the ins and outs of the actual I2C protocol because there are plenty of tutorials that explain how that works. An in depth on actual start/stop/ack bits is out of the scope of this tutorial. We just need to arrange our data properly, utilize the wire library, and the Arduino Wire library will take care of all the start/stop/ack bits.
+If these start/stop/ack bits don't make a lot of sense, don't worry! Not only does the Arduino I2C library handle all this for us, but **we are going to cover that in the page write section of this tutorial.** I thought it would be a little easier to explain it then. 
 
 What is our data byte going to look like? Once again we'll use our example variables, excluding the data packet:
 - Device "Write" Address Packet = *HEX*`0x57`, *BIN*`10101110` (R/W bit set to **WRITE**)
@@ -111,7 +124,7 @@ What is our data byte going to look like? Once again we'll use our example varia
 
 Alrighty! That sums up the singular bit write and read portion of the AT24Cxx datasheet. Now let's figure out the Arduino coding portion to begin saving data!
 
-# Writing the Arduino Code
+# Writing the Arduino Code for Byte Write/Read
 
 If you've made it this far, props to you! This won't take too much longer I promise. Alright let's dive in. We'll start by taking a look at the most basic write/read code example and going through it line by line. 
 
@@ -203,6 +216,32 @@ You can see how `0xFF` is only 8 bits, and it's being AND'd against the lower by
 
 ![Sm](https://user-images.githubusercontent.com/4484755/164148035-486bcf83-c4bc-4005-8787-85da1c88e7c2.png)
 
+
+# Writing the Arduino Code for Page Write/Read
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ### Conclusion
 
 I really hope you found this tutorial insightful, and inspired you to set out to use that I2C device that you couldn't find a pre-written library for. I was not able to find any tutorials that walked you through what the I2C code and what it actually does. I had to squeeze out of page 7 on a random Arduino forum that `wire.beginTransmission();` truncates the address's MSB and adds a 0 R/W bit to your address! The Arduino Wire library makes a lot of this stuff quite easy for you, the documentation online is just not as easy and straightforward as I like it to be. I spent an entire week of learning binary, studying the Arduino Wire library, banging my head over the AT24xx datasheet, and learning about random things that I saw in different libraries that had no real applications to my uses. Don't expect to learn everything in one day; it will take hard work, but you can do it! I want to instill in my DIY/Programmer peers that **COPYING AND PASTING CODE YOU DON'T UNDERSTAND DOESN'T TEACH YOU ANYTHING!** If you copy/paste code, sure it might get your project up and running, but this teaches you absolutely nothing. Isn't there some old fishing fable about teaching vs having it done for you :). 
@@ -214,11 +253,3 @@ I also did not make much mention of the start/stop/ack bits. If your device requ
 If you have any questions, comments, or suggestions, please drop them below! I love hearing feedback on how I helped you out or how I could improve anything from my code, teaching method, or material. 
 
 See you in the next one!
-
-
-
-
-
-
-
-
