@@ -83,8 +83,7 @@ In the photo above, if we want to write 6 bytes of data starting with byte addre
 ### Annotation 3: 
 
 ![rolloverwrite](https://user-images.githubusercontent.com/4484755/166402438-e45e4f24-b6c4-4436-baff-678d8a3763a2.png)
-
-I did a little experimenting here to verify my understanding of this chip. The first line shows that I wrote 6 bytes to the EEPROM starting at address 93 just as shown in *Annotation 2*. All bytes were successfully written as shown by line 2. I then did a read function, and in line 3, you can see that the first three bytes match the first three bytes written, but the last three are wrong! In fact they are showing the actual address value of bytes 96 - 98 because I didn't write anything to them. In line 4, I performed a read function on address bytes 64, 65, and 66, and you can see that the remainder of my byte packet was written there due to the write rollover. 
+I did a little experimenting here to verify my understanding of this chip. The first line shows that I wrote 6 bytes to the EEPROM starting at address 93 just as shown in **Annotation 2**. All bytes were successfully written as shown by line 2. I then did a read function, and in line 3, you can see that the first three bytes match the first three bytes written, but the last three are wrong! In fact, the values returned were not blank but the actual address of those bytes, being 96, 97, & 98. In line 4, I performed a new read function on addresses 64, 65, and 66, and you can see that the remainder of my byte packet was written there due to the write rollover. 
   
 
 ## The Byte Write Data Packet
