@@ -67,17 +67,29 @@ address."* This is incorrect for the 32K version. There are only 128 possible pa
 
 We are essentially splitting the 12-bit address into 7 high bits (rows) and 5 low bits (row position). If we plug 7 bits into a binary calculator, we can see that we can achieve a maximum value of 127, which correlates to our 128 rows. Similarly, 5 bits can equal a maximum number of 31, or our 32 bytes within the row. Upon receipt of each data byte, the AT24Cxx will increment the address we initially sent it by 1. Since it's only incrementing the lower 5 bits, it's only going to increment up to row position 31. Once we reach 31, it will rollover to the beginning of that row with byte position 0. You may be beginning to see a little bit of problem here. Let's grab some visuals to help us understand this. In this photo you can see our rows and our columns highlighted in blue, which each cell filled with their corresponding decimal positional values. 
 
+### Annotation 1:
+
 ![middlewrite](https://user-images.githubusercontent.com/4484755/166399741-fa187c4a-8290-4eba-ad50-4b178b500c76.png)
 
-In the photo above, if we want to write 6 bytes of data starting with byte address 74, everything is hunkey dorey. However, what happens if we write that same 6 bytes of data starting with byte address 93? Once the AT24Cxx sees that we get to the end of the row, it rolls over to the beginning of the row and writes the remaining three bytes in the beginning of that row. This can be confusing as we might think the last 3 bytes of our 6 byte packet would have go into address 96, 97, & 98. That write rollover issue would look like this:
+In the photo above, if we want to write 6 bytes of data starting with byte address 74, everything is hunkey dorey. However, what happens if we write that same 6 bytes of data starting with byte address 93? Once the AT24Cxx sees that we get to the end of the row, it rolls over to the beginning of the row and writes the remaining three bytes in the beginning of that row. This can be confusing as we might think the last 3 bytes of our 6 byte packet would have gone into addresses 96, 97, & 98. That write rollover issue would look like this:
 
+### Annotation 2:
 
 ![endwrite](https://user-images.githubusercontent.com/4484755/166401870-69711541-2ee4-4e82-a979-923692b7b25e.png)
 
 
-To add even more confusion, you might think that the page read function also "rolls over" to the beginning of the page we were reading from because of the terminology they used, *"When the memory address limit is reached, the data word address will “roll over” and the sequential read will continue."* This sound EXACTLY like our read function, but 
+**It is very important to note that the above rollover is a "write condition rollover".** To add even more confusion, you might think that the page read function also rolls over to the beginning of the page we were reading from because of the exact same wordage being used, Page 10: *"When the memory address limit is reached, the data word address will “roll over” and the sequential read will continue."* This sound EXACTLY like our write rollover however it is **not the same.** To understand what is happening for the "read rollover" condition, we have to read the *current read address* paragraph on page 10. *"The internal data word address counter maintains the last address accessed during the last read or write operation, incremented by one ... The address “rollover” during read is from the last byte of the last memory page, to the first byte of the first page. The address “roll over” during write is from the last byte of the current page to the first byte of the same page.* Here it describes the differences between the "read" and the "write" rollover conditions. Let's pull up some visual aid. 
+
+### Annotation 3: 
+
+![rolloverwrite](https://user-images.githubusercontent.com/4484755/166402438-e45e4f24-b6c4-4436-baff-678d8a3763a2.png)
+
+I did a little experimenting here to verify my understanding of this chip. The first line shows that I wrote 6 bytes to the EEPROM starting at address 93 just as shown in *Annotation 2*. All bytes were successfully written as shown by line 2. I then did a read function, and in line 3, you can see that the first three bytes match the first three bytes written, but the last three are wrong! In fact they are showing the actual address value of bytes 96 - 98 because I didn't write anything to them. In line 4, I performed a read function on address bytes 64, 65, and 66, and you can see that the remainder of my byte packet was written there due to the write rollover. 
+  
 
 ## The Byte Write Data Packet
+
+
 
 Let's figure out what exactly we need to send to read and write 1 byte to the AT24Cxx. 
 
