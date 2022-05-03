@@ -1,5 +1,7 @@
 # Welcome to the AT24Cxx tutorial, the first Arduino EEPROM tutorial that makes sense
 
+## CURRENTLY IN PROGRESS
+
 I love tutorials that DIYers put online. They save so much time, and can make tackling new projects a little less intimidating and easy to comprehend. The problem I continue to run into however is the fact that no one seems to want to take the time to explain how their code or circuit *actually works*. They're pretty much just like if your setup isn't exactly like mine, than good luck figuring out how to use this code that I put 4 comments on. 
 
 What I'm here to do is change that. I want to explain the deeper level concepts, so that when it comes time for you to customize the code to your applications, you have a great starting place. So if you're interested in how this code works, grab yourself a cup of joe and get ready for long tutorial.
@@ -8,6 +10,8 @@ What I'm here to do is change that. I want to explain the deeper level concepts,
 ##### Datasheet Portion:
 * How to read and understand the AT24 (or other I2C device) datasheet
 * Determine device address from datasheet
+* How the memory is organized
+* How the address rollover works
 * How to organize a data packet based on datasheet. We thoroughly examine the packet structure outlined in the datasheet and use that information to construct our data packet. 
 * Understand what an 8 bit address really means
 ##### Arduino Coding Portion:
@@ -83,7 +87,7 @@ In the photo above, if we want to write 6 bytes of data starting with byte addre
 ### Annotation 3: 
 
 ![rolloverwrite](https://user-images.githubusercontent.com/4484755/166402438-e45e4f24-b6c4-4436-baff-678d8a3763a2.png)
-I did a little experimenting here to verify my understanding of this chip. The first line shows that I wrote 6 bytes to the EEPROM starting at address 93 just as shown in **Annotation 2**. All bytes were successfully written as shown by line 2. I then did a read function, and in line 3, you can see that the first three bytes match the first three bytes written, but the last three are wrong! In fact, the values returned were not blank but the actual address of those bytes, being 96, 97, & 98. In line 4, I performed a new read function on addresses 64, 65, and 66, and you can see that the remainder of my byte packet was written there due to the write rollover. 
+I did a little experimenting here to verify my understanding of this chip. The first line shows that I wrote 6 bytes to the EEPROM starting at address 93 just as shown in **Annotation 2**. All bytes were successfully written as shown by line 2. I then did a sequential read starting at address 93, and in line 3, you can see that the first three bytes match the first three bytes written, but the last three are "wrong"! This is because our sequential read function increments the entire address, not just the row address like the write function. In fact, the values returned were not blank but the actual addresses of those bytes, being 96, 97, & 98. In line 4, I performed a new read function on addresses 64, 65, and 66, and you can see that the remainder of my byte packet was written there due to the write rollover. 
   
 
 ## The Byte Write Data Packet
