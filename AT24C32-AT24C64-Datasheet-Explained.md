@@ -34,8 +34,9 @@ What I'm here to do is change that. I want to explain the deeper level concepts,
 
 As most good projects begin, we are going to start by studying the [AT24Cxx datasheet.](https://ww1.microchip.com/downloads/en/DeviceDoc/doc0336.pdf) I just want to make a quick note: If you are trying to understand how to use a device, you are going to need to put some quality time in with the datasheet. I've read this datasheet over and over, and somehow I kept on missing very important bits of information. It is helpful to know what to look for yes, but also don't slack on the datasheet studying. 
 
-* *Data Organization:* Let's start by understanding how the AT24C32 organizes data. It can store up to 4096 bytes of data (AT24C64 = 8192 bytes). **We can address each byte location with a number between 0 and 4095**. 
-* *Device Addressing:* This device has 3 configurable address pins, A0, A1, and A2. If we take a look at Figure 1 we can see which bits they are referring to.
+### Device Addressing: 
+
+This device has 3 configurable address pins, A0, A1, and A2. If we take a look at Figure 1 we can see which bits they are referring to.
 
 ### Figure 1:
 
@@ -56,7 +57,16 @@ Also we cannot forget this small line in the datasheet: Page 9 says, "*The devic
 
 Now here is something that is very important. If you're like me, you studied up on how I2C works, and you know that I2C only uses 7- or 10-bit addresses, so why does the datasheet keep saying "8-bit address"? This is technically incorrect terminology. There's one sentence on page 9 that took me 15 reads to finally see, *"The eighth bit of the device address is the read/write operation select bit."* Okay so instead of calling it a 7-bit address like everyone else, they call it an 8-bit because they are including the R/W bit. Thanks for following standard terminology! This means that we can only use the 7 highest bits of the device address byte for the device address. 
 
-* *Memory organization:* The AT24C32 has a 12 bit memory addressing system while the AT24C64 has a 13 bit address. We are going to focus on the 32K version for now. In order to write/read from a specific place in memory, we are going to need to send a 12-bit address. Why 12 bits? Well remember we have 4096 "slots" of memory. **That last slot has a decimal address of `4095`**, NOT 4096, because it's **zero-indexed**. If we convert `4095` to binary, we get `111111111111`. You can see that is 12 bits which corresponds with our 12-bit addressing system! Since I2C communicates only 1 byte at a time, we're going to have to split this 12 bit address up over two different bytes. We'll get into the coding portion of that a bit later. <br/><br/> *Note:* For the AT24C64, the last byte has a decimal address of `8191`. This converts to `1111111111111` which is 13 ones. The datasheet says that this 13th `1` will go into the 4th bit of the *first word address* byte, see **Figure 2**. 
+### Memory Addressing & Organization 
+
+The AT24C32 can store up to 4096 bytes of data (AT24C64 = 8192 bytes). It has a 12 bit memory addressing system while the AT24C64 has a 13 bit address. We are going to focus on the 32K version for now. In order to write/read from a specific place in memory, we are going to need to send a 12-bit address. Why 12 bits? Well remember we have 4096 "slots" of memory. **That last slot has a decimal address of `4095`**, NOT 4096, because it's **zero-indexed**. If we convert `4095` to binary, we get `111111111111`. You can see that is 12 bits which corresponds with our 12-bit addressing system! Since I2C communicates only 1 byte at a time, we're going to have to split this 12 bit address up over two different bytes. We'll get into the coding portion of that a bit later. 
+<br/><br/> *Note:* For the AT24C64, the last byte has a decimal address of `8191`. This converts to `1111111111111` which is 13 ones. The datasheet says that this 13th `1` will go into the 4th bit of the *first word address* byte, see **Figure 2**. 
+
+**It is also very important to understand how the AT24Cxx organizes data,** or else me might not be able to read/write to the chip properly. Page 3 of the datasheet tells us: *"The 32K/64K is internally organized as 256 pages of 32 bytes each. Random word addressing requires a 12/13 bit data word
+address."* This is incorrect for the 32K version. There are only 128 possible pages of 32 bytes to equal 4096 bytes (128 * 32 = 4096). Page 9 continues, *"The data word address lower 5 bits are internally incremented following the receipt of each data word. The higher data word address bits are not incremented, retaining the memory page row location. When the word address, internally generated, reaches the page boundary, the following byte is placed at the beginning of the same page. If more than 32 data words are transmitted to the EEPROM, the data word address will “rollover” and previous data will be overwritten."*
+
+In English, we have our 12 bit address. Let's split up this address into low bytes and high bytes. The low bytes will be 5 (as mentioned being incrementing above) and the higher bits will be 7. If we plug the maximum values those amounts of bits can make, we find that 7 high bits can equal up to 127 and 5 bits can equal a maximum of 31! I'm sure you can already see how we address the 128 pages and and the 32 bytes per page. Okay so if after a data byte is written and the lower 5 bits are incremented, we now know that the page will stay the same (upper 7 bits), but the byte row address will change! If you're intuitive, you might already be beginning to understand our next problem, rollover. The datasheet clearly says that if the address reaches the page boundary, the address will rollover to the beginning of the page. 
+
 
 ## The Byte Write Data Packet
 
@@ -242,14 +252,3 @@ You can see how `0xFF` is only 8 bits, and it's being AND'd against the lower by
 
 
 
-### Conclusion
-
-I really hope you found this tutorial insightful, and inspired you to set out to use that I2C device that you couldn't find a pre-written library for. I was not able to find any tutorials that walked you through what the I2C code and what it actually does. I had to squeeze out of page 7 on a random Arduino forum that `wire.beginTransmission();` truncates the address's MSB and adds a 0 R/W bit to your address! The Arduino Wire library makes a lot of this stuff quite easy for you, the documentation online is just not as easy and straightforward as I like it to be. I spent an entire week of learning binary, studying the Arduino Wire library, banging my head over the AT24xx datasheet, and learning about random things that I saw in different libraries that had no real applications to my uses. Don't expect to learn everything in one day; it will take hard work, but you can do it! I want to instill in my DIY/Programmer peers that **COPYING AND PASTING CODE YOU DON'T UNDERSTAND DOESN'T TEACH YOU ANYTHING!** If you copy/paste code, sure it might get your project up and running, but this teaches you absolutely nothing. Isn't there some old fishing fable about teaching vs having it done for you :). 
-
-The code I wrote above isn't gospel; there are some best practices you may want to implement like error handling, multi-byte page write/read, data rollover, and other goodly bits. What I wrote is to give you a good baseline to teach you how the I2C library works, and a practical example from the datasheet of a device.
-
-I also did not make much mention of the start/stop/ack bits. If your device requires some unusual or very specific conditions, check out the links I provided in the beginning on the Arduino Wire library. It will tell you which commands to use to send start, stop, restart bits, and etc. 
-
-If you have any questions, comments, or suggestions, please drop them below! I love hearing feedback on how I helped you out or how I could improve anything from my code, teaching method, or material. 
-
-See you in the next one!
