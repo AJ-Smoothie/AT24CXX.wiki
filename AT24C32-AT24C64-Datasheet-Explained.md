@@ -205,7 +205,7 @@ void loop()
   // Arduino you deserve a break!
 }
 ```
-1. **It's very important to note, `beginTransmission()` and `write()` are  slightly misleading terms, they do NOT send commands/packets to the I2C device.** They are simply queuing commands, which means they are **adding bytes to an internal buffer in the Wire/TWI library. This internal buffer is not sent to the device until `end.Transmission()` is called!** Once `end.Transmission()` is called, it will begin to send the data out to the I2C device using the necessary I2C protocols. Read the in-depth article linked above for more information.
+1. **It's very important to note, `beginTransmission()` and `write()` are  slightly misleading terms, they do NOT send commands/packets to the I2C device.** They are simply queuing commands, which means they are **adding bytes to an internal buffer in the Wire/TWI library. This internal buffer is not sent to the device until `end.Transmission()` is called!** Once `end.Transmission()` is called, it will begin to send the data out to the I2C device using the necessary I2C protocols. Read the in-depth article linked above for more information. You can also stick around and I'll explain it further towards the end of this article. 
 2. To start, we include the wire library and declare a few variables. This part is pretty self-explanatory. 
 ```
 #include <Wire.h>           // include wire library
@@ -257,6 +257,27 @@ You can see how `0xFF` is only 8 bits, and it's being AND'd against the lower by
 
 
 # Writing the Arduino Code for Page Write/Read
+
+As promised, I will not show you how to perform a page write/read function and how the Arduino Wire/TWI library handles all the necessary I2C communication protocols. We need to keep in mind that we have those aforementioned rollovers, so when choosing bytes to write and the amount of bytes to write, keep that in mind. 
+
+**Page 9, Page Write:** *A page write is initiated the same way as a byte write, but the microcontroller does not send a stop condition after the first data word is clocked in. Instead, after the EEPROM acknowledges receipt of the first data word, the microcontroller can transmit up to 31
+more data words. The EEPROM will respond with a zero after each data word received. The microcontroller must terminate the page write sequence with a stop condition (refer to Figure 3).*
+
+Before we jump into the code let's take a look at this step by step. From the top, we need to:
+
+1. Send start condition
+2. Send the slave address with the R/W bit set to WRITE
+3. Wait for an acknowledge
+4. Send the first word address
+5. Wait for ACK
+6. Send second word address
+7. Wait for ACK
+8. Send one byte of data
+9. Wait for ACK
+10. Repeat steps 8 & 9 until we are ready to stop sending bytes or we've reached our 32 byte limit
+11. Send STOP condition
+
+
 
 
 
