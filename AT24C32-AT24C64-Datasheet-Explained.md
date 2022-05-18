@@ -406,10 +406,38 @@ void loop()
 }
 ```
 
+**I'm going to skip over the stuff we already explained in the code earlier and just cover the newer code.**
 
+1. `byte dataByte[] = { 0, 1, 2, 3, 4, 5 };` creates a byte array of 6 bytes. As these are singular bytes or 8 bits, the largest number we can achieve per byte is 255. If we want to store larger numbers, we would have to split the larger number up across 2 or more bytes.
+2. `int packetSize = sizeof(dataByte);` is an handy function that returns the size of an array. Since our array is 6 bytes, `packetSize` will = 6. We don't want to declare a static variable for the packet size and I think you'll see why later on without me explaining. 
+3. I'm skipping over the I2C setup.
+4. The code below creates a loop. It will iterate as many times as the size of our byte array. Arrays just like everything else are zero indexed, so to write index 0 of the array, we have to start with `i = 0`. We now iterate 5 more times until `i` is equal to `5`. This sends out the last byte of our byte array. Now `i` = `6` which is NOT less than packetSize, so we kick out of the loop and move on. We also use `i` to send the appropriate index position of our array with `Wire.write(dataByte[i]);`
 
+This way we can write each byte of the array to the internal buffer queuing them up for `end.Transmisssion()`. 
+```
+for (int i = 0; i < packetSize; i++)      // initiate a loop will happens as many times as packetSize
+    {
+      Wire.write(dataByte[i]);              // sequentially write byte after byte
+    }
+```
+5. I'll skip over the dummy write, see above if your forgot. 
+6. `Wire.requestFrom(i2c_address, packetSize);` So `requestFrom` will take our address and set the R/W bit to READ, and then we tell it how many bytes we want to read. We want to read 6 bytes which is how many bytes we initially wrote, which is the size of `packetSize`. 
+7. `while (Wire.available() > 0)` will hold us in it's braces until all 6 packets have been read. We use `byteCount` to increment our array `rcvData` so that we can read all 6 bytes into it. 
+```
+int byteCount = 0;
+while (Wire.available() > 0)              // while there are bytes to be read, perform the loop
+    {
+      rcvData[byteCount] = Wire.read();     // read byte from buffer into rcvData (index 0)
+      Serial.print("0x");
+      Serial.print(rcvData[byteCount], DEC);
+      Serial.print(", ");   
+      byteCount++;                          // increment our index # to write to next slot in array
+    }
+```
 
+And there you go!
 
+# In conclusion:
 
 
 
