@@ -265,21 +265,24 @@ As promised, I will not show you how to perform a page write/read function and h
 **Page 9, Page Write:** *A page write is initiated the same way as a byte write, but the microcontroller does not send a stop condition after the first data word is clocked in. Instead, after the EEPROM acknowledges receipt of the first data word, the microcontroller can transmit up to 31
 more data words. The EEPROM will respond with a zero after each data word received. The microcontroller must terminate the page write sequence with a stop condition (refer to Figure 3).*
 
-Before we jump into the code let's take a look at this step by step. From the top, we need to:
+### Figure 3:
 
-1. Send start condition
-2. Send the slave address with the R/W bit set to WRITE
-3. Wait for an acknowledge
-4. Send the first word address
-5. Wait for ACK
-6. Send second word address
-7. Wait for ACK
-8. Send one byte of data
-9. Wait for ACK
-10. Repeat steps 8 & 9 until we are ready to stop sending bytes or we've reached our 32 byte limit
-11. Send STOP condition
+![pageWrite](https://user-images.githubusercontent.com/4484755/169166644-95f6f14c-22be-4bde-8dd6-ba570b908c0a.png)
 
-Right so how do we create all these conditions? Thankfully, the Arduino library handles everything for us. We we call `Wire.endTransmission`, the Wire/TWI library handles the start bit, sends all the bytes in the queue waiting for an ACK bit after each byte, then finishes the entire communication with a stop bit. Pretty handy right? So in order to do a page write, all we have to do is queue more bytes of data with `Wire.write`, and `Wire.endTransmission` will continue to send our queued bytes 1 by 1 after each ACK bit comes back. To write 4 bytes to the chip, that would look like this: 
+Explained with words, that will look like this:
+
+1. Send start condition and the slave address with the R/W bit set to WRITE (Wire.beginTransmission does this for us as explained earlier)
+2. Wait for an acknowledge
+3. Send the first word address
+4. Wait for ACK
+5. Send second word address
+6. Wait for ACK
+7. Send one byte of data
+8. Wait for ACK
+9. Repeat steps 8 & 9 until we are ready to stop sending bytes or we've reached our 32 byte limit
+10. Send STOP condition
+
+Right so how do we create all these conditions? Thankfully, the Arduino library handles everything for us. We we call `Wire.endTransmission`, the Wire/TWI library handles the start bit, sends all the bytes in the queue waiting for an ACK bit after each byte, then finishes the entire communication with a stop bit. Pretty handy right? So in order to do a page write, all we have to do is queue more bytes of data with `Wire.write`, and `Wire.endTransmission` will continue to send our queued bytes 1 by 1 after each ACK bit comes back. Remember, the AT24Cxx is incrementing our original byte address by 1 after each received byte. This will happen until 32 bytes have been written. This could rollover, so you need to be careful of that! To write 4 bytes to the chip, that would look like this: 
 
 ```
   Wire.beginTransmission(i2c_address);    // begin communication with our AT24Cxx
@@ -293,8 +296,48 @@ Right so how do we create all these conditions? Thankfully, the Arduino library 
   Serial.println(Wire.endTransmission()); // end transmission (write all the bytes, handle I2C coms) and print status of write.
 ```
 
-## Page Read
+## Sequential Read
 
+**Page 10, Sequential Read** *Sequential reads are initiated by either a current address read or a random address read. After the microcontroller receives a data word, it responds with an acknowledge. As long as the EEPROM receives an acknowledge, it will continue to increment the data word address and serially clock out sequential data words. When the memory address limit is reached, the data word address will “roll over” and the sequential read will continue. The sequential read operation is terminated when the microcontroller does not respond with a zero but does generate a following stop condition (refer to Figure 6).*
+
+## Figure 6:
+
+![pageRead](https://user-images.githubusercontent.com/4484755/169166878-d92b2130-4ea2-4d2f-9452-e7afab654a10.png)
+
+Explained with words, that will look like this:
+
+1. Send start condition and the slave address with the R/W bit set to WRITE (Wire.beginTransmission does this for us as explained earlier)
+2. Wait for an acknowledge
+3. Send the first word address
+4. Wait for ACK
+5. Send second word address
+6. Wait for ACK
+7. Send another start condition and the slave address with the R/W bit set to READ (Wire.requestFrom does this for us as explained earlier)
+8. Wait for ACK
+9. Receive the byte of data from the AT24cxx
+10. Send ACK to AT24cxx
+11. Repeat steps 9 & 10 until we are finished reading as many bytes as we want to
+12. Send a NACK. This tells the AT24cxx to stop sending us data
+13. Send a STOP condition to end communication.
+
+And how do we go about that with code? 
+```
+  //// Dummy write
+  Wire.beginTransmission(i2c_address);    // begin communication with our AT24Cxx
+  Wire.write(bAddress >> 8);              // write MSB or highest address bits
+  Wire.write(bAddress & 0xFF);            // write LSB or lowest address bits
+  Wire.endTransmission();                 // end transmission
+  ///// End Dummy write
+
+  Wire.requestFrom(i2c_address, 4);       // we want 1 byte from said device address
+  rcvByte = Wire.read();
+
+
+```
+
+`Wire.requestFrom(i2c_address, amountOfBytesToRead);` is the real workhorse of this library! It sends the start condition with the address, setting the R/W bit to read. Waits for ACK, then it reads incoming byte from the AT24Cxx. It sends the AT24Cxx another ACK. Since we told the function that we want to read 4 bytes, it will read 3 bytes, sending an ACK to the AT24Cxx after each byte, but on the 4th byte after it is read, it sends a NACK. This tells the AT24Cxx that we no longer wish to keep reading from it. Our function then sends a STOP bit to end communication. All of the bytes read go into an internal buffer that the Wire/TWI library handles.  `Wire.read();` retrieves those bytes from the internal buffer for us. 
+
+You might be wondering, if we do `rcvData = Wire.read();` and there's 4 bytes to be read, `rcvData` isn't an array! Yes, it's currently just a byte and it will get overwritten with each new byte it reads. We will take care of that in the code below. 
 
 
 
