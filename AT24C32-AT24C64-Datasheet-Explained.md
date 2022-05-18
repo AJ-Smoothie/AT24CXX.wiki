@@ -260,6 +260,8 @@ You can see how `0xFF` is only 8 bits, and it's being AND'd against the lower by
 
 As promised, I will not show you how to perform a page write/read function and how the Arduino Wire/TWI library handles all the necessary I2C communication protocols. We need to keep in mind that we have those aforementioned rollovers, so when choosing bytes to write and the amount of bytes to write, keep that in mind. 
 
+## Page Write
+
 **Page 9, Page Write:** *A page write is initiated the same way as a byte write, but the microcontroller does not send a stop condition after the first data word is clocked in. Instead, after the EEPROM acknowledges receipt of the first data word, the microcontroller can transmit up to 31
 more data words. The EEPROM will respond with a zero after each data word received. The microcontroller must terminate the page write sequence with a stop condition (refer to Figure 3).*
 
@@ -277,9 +279,21 @@ Before we jump into the code let's take a look at this step by step. From the to
 10. Repeat steps 8 & 9 until we are ready to stop sending bytes or we've reached our 32 byte limit
 11. Send STOP condition
 
+Right so how do we create all these conditions? Thankfully, the Arduino library handles everything for us. We we call `Wire.endTransmission`, the Wire/TWI library handles the start bit, sends all the bytes in the queue waiting for an ACK bit after each byte, then finishes the entire communication with a stop bit. Pretty handy right? So in order to do a page write, all we have to do is queue more bytes of data with `Wire.write`, and `Wire.endTransmission` will continue to send our queued bytes 1 by 1 after each ACK bit comes back. To write 4 bytes to the chip, that would look like this: 
 
+```
+  Wire.beginTransmission(i2c_address);    // begin communication with our AT24Cxx
+  Wire.write(bAddress >> 8);              // queue MSB or highest address bits
+  Wire.write(bAddress & 0xFF);            // queue LSB or lowest address bits
+  Wire.write(dataByte);                   // queue first data byte to AT24xx
+  Wire.write(dataByte);                   // queue second data byte to AT24xx
+  Wire.write(dataByte);                   // queue third data byte to AT24xx
+  Wire.write(dataByte);                   // queue fourth data byte to AT24xx
+  Serial.print("Write status = ");
+  Serial.println(Wire.endTransmission()); // end transmission (write all the bytes, handle I2C coms) and print status of write.
+```
 
-
+## Page Read
 
 
 
