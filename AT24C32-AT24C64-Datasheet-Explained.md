@@ -295,6 +295,7 @@ Right so how do we create all these conditions? Thankfully, the Arduino library 
   Serial.print("Write status = ");
   Serial.println(Wire.endTransmission()); // end transmission (write all the bytes, handle I2C coms) and print status of write.
 ```
+This of course is not the best way to send multiple bytes of data; don't worry I'll cover that in the last part of the tutorial!
 
 ## Sequential Read
 
@@ -338,6 +339,72 @@ And how do we go about that with code?
 `Wire.requestFrom(i2c_address, amountOfBytesToRead);` is the real workhorse of this library! It sends the start condition with the address, setting the R/W bit to read. Waits for ACK, then it reads incoming byte from the AT24Cxx. It sends the AT24Cxx another ACK. Since we told the function that we want to read 4 bytes, it will read 3 bytes, sending an ACK to the AT24Cxx after each byte, but on the 4th byte after it is read, it sends a NACK. This tells the AT24Cxx that we no longer wish to keep reading from it. Our function then sends a STOP bit to end communication. All of the bytes read go into an internal buffer that the Wire/TWI library handles.  `Wire.read();` retrieves those bytes from the internal buffer for us. 
 
 You might be wondering, if we do `rcvData = Wire.read();` and there's 4 bytes to be read, `rcvData` isn't an array! Yes, it's currently just a byte and it will get overwritten with each new byte it reads. We will take care of that in the code below. 
+
+## Sequential Read Arduino Code:
+
+```
+#include <Wire.h>           // include wire library
+byte i2c_address = 0x57;    // AT24Cxx device address
+int bAddress = 93;        // Address of the byte we want to write to
+
+
+byte dataByte[] = { 0, 1, 2, 3, 4, 5 }; // create an array of 6 bytes to send to the EEPROM
+
+int packetSize = sizeof(dataByte); // calculate how bytes are in the array dataByte
+
+
+
+void setup() 
+{
+  Serial.begin(9600);                       // Start serial coms
+  
+  Wire.begin(i2c_address);                  // Start wire library with our address
+                                            // only needs to be called once in setup
+
+  Wire.beginTransmission(i2c_address);      // begin communication with our AT24Cxx
+  Wire.write(bAddress >> 8);                // write MSB or highest address bits
+  Wire.write(bAddress & 0xFF);              // write LSB or lowest address bits
+  
+  for (int i = 0; i < packetSize; i++)      // initiate a loop will happens as many times as packetSize
+    {
+      Wire.write(dataByte[i]);              // sequentially write byte after byte
+    }
+
+  Serial.println();  
+  Serial.print("Write status = ");
+  Serial.println(Wire.endTransmission());   // end transmission and print write status
+
+
+
+  delay(10);   // wait 10ms for EEPROM to write our packet to memory
+
+
+
+  Wire.beginTransmission(i2c_address);      // begin communication with our AT24Cxx
+  Wire.write(bAddress >> 8);                // write MSB or highest address bits
+  Wire.write(bAddress & 0xFF);              // write LSB or lowest address bits
+  Wire.endTransmission();                   // end transmission
+  
+  Wire.requestFrom(i2c_address, packetSize);// we want x amount of bytes from said device address  
+  byte rcvData[packetSize];                 // create a byte array to store incoming bytes
+  int byteCount = 0;                        // variable to increment when inside our while loop below
+  
+  while (Wire.available() > 0)              // while there are bytes to be read, perform the loop
+    {
+      rcvData[byteCount] = Wire.read();     // read byte from buffer into rcvData (index 0)
+      Serial.print("0x");
+      Serial.print(rcvData[byteCount], DEC);
+      Serial.print(", ");   
+      byteCount++;                          // increment our index # to write to next slot in array
+    }
+ 
+}
+
+void loop() 
+{
+  // Arduino you deserve a break!
+}
+```
 
 
 
