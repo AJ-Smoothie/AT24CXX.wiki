@@ -343,7 +343,7 @@ You might be wondering, if we do `rcvData = Wire.read();` and there's 4 bytes to
 ```
 #include <Wire.h>           // include wire library
 byte i2c_address = 0x57;    // AT24Cxx device address
-int bAddress = 93;        // Address of the byte we want to write to
+int bAddress = 64;        // Address of the byte we want to write to
 
 
 byte dataByte[] = { 0, 1, 2, 3, 4, 5 }; // create an array of 6 bytes to send to the EEPROM
