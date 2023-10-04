@@ -1,5 +1,6 @@
-# AT24C32 AT24C64 Datasheet Explained
 # Welcome to the AT24Cxx tutorial, the first Arduino EEPROM tutorial that makes sense
+
+## AT24C32 AT24C64 Datasheet Explained
 
 I love tutorials that DIYers put online. They save so much time, and can make tackling new projects a little less intimidating and easy to comprehend. The problem I continue to run into however is the fact that no one seems to want to take the time to explain how their code or circuit *actually works*. They're pretty much just like if your setup isn't exactly like mine, than good luck figuring out how to use this code that I put 4 comments on. 
 
