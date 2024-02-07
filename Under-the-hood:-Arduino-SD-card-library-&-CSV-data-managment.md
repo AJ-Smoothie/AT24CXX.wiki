@@ -31,4 +31,6 @@ Let's read this data from the SD card with the Arduino. We'll do that by:
 ```
 Let's get a step by step breakdown.
 
-`myFile = SD.open(fileName, FILE_READ);` You'll notice here instead of seeing something like `"Datafile.csv"` I simply have `filename`. This is because in my defines, I 
+`myFile = SD.open(fileName, FILE_READ);` -> To start at the beginning of the file, we need to use `FILE_READ`. 
+
+`byteCount = myFile.readBytes(buff, MAXBYTES);` -> Copy the bytes from myFile into buffer. `readBytes` returns with the amount of bytes read.
