@@ -36,3 +36,5 @@ Let's get a step by step breakdown.
 `myFile = SD.open(fileName, FILE_READ);` -> To start at the beginning of the file, we need to use `FILE_READ`. 
 
 `byteCount = myFile.readBytes(buff, MAXBYTES);` -> Copy the bytes from myFile into buffer. `readBytes` returns with the amount of bytes read.
+
+Each line of the CSV is ended with a carriage return and a line feed, 13 & 10. 
